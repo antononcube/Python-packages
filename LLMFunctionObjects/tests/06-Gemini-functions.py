@@ -2,6 +2,10 @@ import os
 import unittest
 from LLMFunctionObjects.LLMFunctions import llm_configuration, llm_evaluator, llm_example_function, llm_function
 
+@unittest.skipUnless(
+    os.getenv("LLM_LIVE_TESTS") == "1" and os.getenv("GOOGLE_API_KEY", os.getenv("GEMINI_API_KEY")),
+    "Set LLM_LIVE_TESTS=1 and a Gemini API key to run live provider tests.",
+)
 class GeminiExamFuncs(unittest.TestCase):
 
     def test_exam1(self):

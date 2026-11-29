@@ -1,9 +1,14 @@
+import os
 import unittest
 from LLMFunctionObjects.LLMFunctions import llm_synthesize
 from LLMFunctionObjects.LLMFunctions import llm_configuration
 from LLMFunctionObjects.LLMFunctions import llm_evaluator
 
 
+@unittest.skipUnless(
+    os.getenv("LLM_LIVE_TESTS") == "1",
+    "Set LLM_LIVE_TESTS=1 to run live provider tests.",
+)
 class LLMFunctionsTests(unittest.TestCase):
 
     def test_synth1(self):

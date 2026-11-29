@@ -1,11 +1,25 @@
 from LLMFunctionObjects.EvaluatorChat import EvaluatorChat
 from LLMFunctionObjects.EvaluatorGemini import (
     _generate_with_google_genai,
-    _generate_with_google_generativeai,
+    _make_google_genai_client,
 )
 
 
 class EvaluatorChatGemini(EvaluatorChat):
+    def __init__(self, client=None, **kwargs):
+        super().__init__(**kwargs)
+        self.client = client
+        self._owns_client = client is None
+
+    def _client(self, args2):
+        if self.client is None:
+            self.client = _make_google_genai_client(args2)
+        return self.client
+
+    def close(self):
+        if self._owns_client and self.client is not None and hasattr(self.client, "close"):
+            self.client.close()
+
     def eval(self, texts, **args):
         confDict = self.conf.to_dict()
 
@@ -51,7 +65,7 @@ class EvaluatorChatGemini(EvaluatorChat):
                 role = "model"
             elif role == self.user_role:
                 role = "user"
-            res_messages.append({"role": role, "parts": [content]})
+            res_messages.append({"role": role, "parts": content if isinstance(content, list) else [content]})
 
         model_name = args2.get("model", self.conf.model)
         tools = args2.get("tools", None)
@@ -65,18 +79,8 @@ class EvaluatorChatGemini(EvaluatorChat):
             system_instruction=system_instruction,
             tools=tools,
             tool_config=tool_config,
+            client=self._client(args2),
         )
-        if res is None:
-            if system_instruction:
-                res_messages.insert(0, {"role": "user", "parts": [system_instruction]})
-            res, text = _generate_with_google_generativeai(
-                model_name=model_name,
-                contents=res_messages,
-                args2=args2,
-                system_instruction=None,
-                tools=tools,
-                tool_config=tool_config,
-            )
         self.llm_result = res
 
         if echo:

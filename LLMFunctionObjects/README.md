@@ -34,7 +34,11 @@ pip install LLMFunctionObjects
 
 ## Design
 
-"Out of the box" ["LLMFunctionObjects"](https://pypi.org/project/LLMFunctionObjects) uses ["openai"](https://pypi.org/project/openai/), [OAIp1], and ["google-genai"](https://pypi.org/project/google-genai/), [GAIp1], and ["ollama"](https://pypi.org/project/ollama/).
+Provider integrations are optional. Install the providers you use, for example
+`pip install "LLMFunctionObjects[openai]"`, `LLMFunctionObjects[gemini]`,
+`LLMFunctionObjects[ollama]`, or `LLMFunctionObjects[all]`.
+The supported release lines are OpenAI 3.x, Google Gen AI 3.x, and Ollama 0.6.x;
+Python 3.11 or newer is required.
 
 Other LLM access packages can be utilized via appropriate LLM configurations.
 
@@ -123,11 +127,11 @@ for k, v in llm_configuration('ChatGPT').to_dict().items():
     print(f"{k} : {repr(v)}")
 ```
 
-**Remark:** `llm_configuration(None)` is equivalent to `llm_configuration('OpenAI')`.
+**Remark:** `llm_configuration(None)` is equivalent to `llm_configuration('ChatGPT')`.
 
 **Remark:** Both the "OpenAI" and "ChatGPT" configuration use functions of the package "openai", [OAIp1].
-The "OpenAI" configuration is for text-completions;
-the "ChatGPT" configuration is for chat-completions. 
+Both configurations use OpenAI's Responses API. `"OpenAI"` is retained as a
+compatibility alias; prefer `"ChatGPT"` for new code.
 To use an OpenAI-compatible local server, pass `base_url` (or set `OPENAI_BASE_URL`), e.g.
 `llm_configuration("ChatGPT", base_url="http://127.0.0.1:8080/v1")`.
 
@@ -459,11 +463,19 @@ The LLM frameworks of OpenAI and Google are changed often, which produces proble
 - Obsolete signatures
 
 
-Currently, for Google's Gemini the method "ChatGemini" works better than the method "Gemini".
-Note, that PaLM itself is considered legacy by Google and is replaced with Gemini.
+Use `ChatGPT` (OpenAI Responses API) and `ChatGemini` for conversational work.
+PaLM aliases are retained only for compatibility and emit deprecation warnings.
 
-Generally, speaking prefer using the "Chat" prefixed methods: "ChatGPT" and "ChatGemini".
-(OpenAI does/did say that it "simple" text completion models are obsoleted.)
+## Provider notes
+
+- OpenAI uses the Responses API and supports streamed text, Responses tools, and
+  injected `OpenAI` / `AsyncOpenAI`-compatible clients.
+- Gemini uses only `google-genai`; select a stable model name by default. The
+  SDK defaults to Gemini Developer API `v1`; set `api_version="v1beta"` only
+  when a preview model or beta-only capability requires it.
+- Ollama accepts `base_url` as its client host, supports `think`, logprobs,
+  streaming, JSON-schema `format`, and Python-callable tools. Pass
+  `tool_handlers={"name": callable}` for schema-defined tools.
 
 ---
 

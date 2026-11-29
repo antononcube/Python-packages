@@ -31,7 +31,19 @@ class LLMConfigurations(unittest.TestCase):
         c7 = llm_configuration('chatgpt', temperature=1.1)
         self.assertEqual(c7.temperature, 1.1)
         self.assertEqual(c7.name, 'chatgpt')
-        self.assertEqual(c7.model, 'gpt-4.1-mini')
+        self.assertEqual(c7.model, 'gpt-5.5')
+
+    def test_default_is_responses_configuration(self):
+        conf = llm_configuration(None)
+        self.assertEqual(conf.name, 'chatgpt')
+        self.assertEqual(conf.argument_renames['max_tokens'], 'max_output_tokens')
+        self.assertIsNone(conf.function)
+
+    def test_provider_options_are_preserved(self):
+        conf = llm_configuration('Gemini', api_version='v1beta', project='project', location='global')
+        self.assertEqual(conf.api_version, 'v1beta')
+        self.assertEqual(conf.project, 'project')
+        self.assertEqual(conf.location, 'global')
 
     def test_config8(self):
         base_url = 'http://127.0.0.1:8080/v1'

@@ -28,7 +28,13 @@ class Configuration:
                  known_params: Union[list, None] = None,
                  response_object_attribute: Union[str, None] = None,
                  response_value_keys: Union[list, None] = None,
-                 llm_evaluator=None
+                 llm_evaluator=None,
+                 api_version: Union[str, None] = None,
+                 project: Union[str, None] = None,
+                 location: Union[str, None] = None,
+                 enterprise: Union[bool, None] = None,
+                 timeout=None,
+                 max_retries: Union[int, None] = None
                  ):
         if argument_renames is None:
             argument_renames = {}
@@ -44,6 +50,12 @@ class Configuration:
         self.api_key = api_key
         self.base_url = base_url
         self.api_user_id = api_user_id
+        self.api_version = api_version
+        self.project = project
+        self.location = location
+        self.enterprise = enterprise
+        self.timeout = timeout
+        self.max_retries = max_retries
         self.module = module
         self.model = model
         self.function = function
@@ -80,7 +92,6 @@ class Configuration:
         self.tool_request_parser = tool_request_parser
         self.tool_response_insertion_function = tool_response_insertion_function
 
-        argument_renames = {}
         if isinstance(argument_renames, dict):
             self.argument_renames = argument_renames.copy()
         elif argument_renames is None:
@@ -134,7 +145,13 @@ class Configuration:
             known_params=self.known_params,
             response_object_attribute=self.response_object_attribute,
             response_value_keys=self.response_value_keys,
-            llm_evaluator=self.llm_evaluator
+            llm_evaluator=self.llm_evaluator,
+            api_version=self.api_version,
+            project=self.project,
+            location=self.location,
+            enterprise=self.enterprise,
+            timeout=self.timeout,
+            max_retries=self.max_retries
         )
 
         return newObj
@@ -166,6 +183,12 @@ class Configuration:
             'api_key': self.api_key,
             'base_url': self.base_url,
             'api_user_id': self.api_user_id,
+            'api_version': self.api_version,
+            'project': self.project,
+            'location': self.location,
+            'enterprise': self.enterprise,
+            'timeout': self.timeout,
+            'max_retries': self.max_retries,
             'module': self.module,
             'model': self.model,
             'function': self.function,

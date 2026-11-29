@@ -11,7 +11,6 @@ from LLMFunctionObjects.EvaluatorChatOllama import EvaluatorChatOllama
 from LLMFunctionObjects.EvaluatorOllama import EvaluatorOllama
 from LLMFunctionObjects.Functor import Functor
 from LLMFunctionObjects.Chat import Chat
-import openai
 
 
 # ===========================================================
@@ -31,89 +30,47 @@ def llm_configuration(spec, **kwargs):
             base_url=None,
             api_user_id='user',
             module='openai',
-            model='gpt-4.1-mini',  # was 'text-davinci-003'
-            function=openai.completions.create,  # was openai.Completion.create
-            temperature=0.4,
+            model=os.environ.get("OPENAI_MODEL", "gpt-5.5"),
+            function=None,
+            temperature=None,
             max_tokens=4096,
             total_probability_cutoff=0.03,
             prompts=None,
             prompt_delimiter=' ',
             stop_tokens=None,
-            argument_renames={"stop_tokens": "stop"},
+            argument_renames={"max_tokens": "max_output_tokens", "stop_tokens": "stop"},
             fmt='values',
-            known_params=["model", "prompt", "suffix", "max_tokens", "temperature", "top_p", "n", "stream",
-                          "logprobs", "stop", "presence_penalty", "frequency_penalty", "best_of", "logit_bias",
-                          "user"],
-            response_value_keys=["choices", 0, "text"],
+            known_params=["model", "input", "instructions", "max_output_tokens", "temperature", "top_p",
+                          "stream", "tools", "tool_choice", "text", "reasoning", "verbosity", "metadata",
+                          "store", "previous_response_id", "user", "stop"],
+            response_value_keys=[],
             llm_evaluator=None)
         if len(kwargs) > 0:
             confOpenAI = confOpenAI.combine(kwargs)
         return confOpenAI
     elif isinstance(spec, str) and spec.lower() == 'ChatGPT'.lower():
 
-        # Client and key
-        apiKey = os.environ.get("OPENAI_API_KEY")
-        apiKey = kwargs.get("api_key", apiKey)
-        baseUrl = kwargs.get("base_url", os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"))
-        client_kwargs = {"api_key": apiKey}
-        if baseUrl is not None:
-            client_kwargs["base_url"] = baseUrl
-        client = openai.OpenAI(**client_kwargs)
-
-        default_chat_model = os.environ.get("OPENAI_CHAT_MODEL", os.environ.get("OPENAI_MODEL", "gpt-4.1-mini"))
+        default_chat_model = os.environ.get("OPENAI_CHAT_MODEL", os.environ.get("OPENAI_MODEL", "gpt-5.5"))
         chat_model = kwargs.get("model", default_chat_model)
-
-        def _chatgpt_param_settings(model_name):
-            model_name_local = str(model_name or "").lower()
-            is_gpt5 = bool(re.match(r"^gpt[-=]?5", model_name_local))
-
-            if is_gpt5:
-                temperature = 1
-                argument_renames = {
-                    "max_tokens": "max_output_tokens"
-                }
-                known_params = ["model", "messages", "functions", "function_call",
-                                "tools", "tool_choice", "response_format",
-                                "temperature", "top_p", "n", "seed",
-                                "reasoning_effort", "verbosity",
-                                "stream", "logprobs", "stop",
-                                "presence_penalty", "frequency_penalty", "logit_bias",
-                                "max_completion_tokens",
-                                "user"]
-            else:
-                temperature = 0.4
-                argument_renames = {"max_tokens": "max_completion_tokens"}
-                known_params = ["model", "messages", "functions", "function_call",
-                                "tools", "tool_choice", "response_format",
-                                "temperature", "top_p", "n", "seed",
-                                "stream", "logprobs", "stop",
-                                "presence_penalty", "frequency_penalty", "logit_bias",
-                                "max_completion_tokens",
-                                "max_tokens",
-                                "user"]
-            return argument_renames, known_params, temperature
-
-        argument_renames, known_params, temperature = _chatgpt_param_settings(chat_model)
 
         confChatGPT = llm_configuration("openai",
                                         name="chatgpt",
                                         module='openai',
                                         model=chat_model,
-                                        function=client.chat.completions.create,  # was openai.ChatCompletion.create,
-                                        temperature=temperature,
+                                        function=None,
+                                        temperature=None,
                                         max_tokens=8192,
-                                        argument_renames=argument_renames,
-                                        known_params=known_params,
+                                        argument_renames={"max_tokens": "max_output_tokens", "stop_tokens": "stop"},
+                                        known_params=["model", "input", "instructions", "max_output_tokens",
+                                                      "temperature", "top_p", "stream", "tools", "tool_choice",
+                                                      "text", "reasoning", "verbosity", "metadata", "store",
+                                                      "previous_response_id", "user", "stop"],
                                         response_value_keys=[])
 
         # Apparently, base_url cannot be included in known_params -- it is for the client object only.
 
         if len(kwargs) > 0:
             confChatGPT = confChatGPT.combine(kwargs)
-            argument_renames, known_params, temperature = _chatgpt_param_settings(confChatGPT.model)
-            confChatGPT.argument_renames = argument_renames
-            confChatGPT.known_params = known_params
-            confChatGPT.temperature = temperature
 
         # Evaluator class
         confChatGPT.llm_evaluator = None
@@ -122,10 +79,10 @@ def llm_configuration(spec, **kwargs):
     elif isinstance(spec, str) and spec.lower() == 'Gemini'.lower():
 
         # Resolve key eagerly but configure clients lazily in evaluators.
-        apiKey = os.environ.get("GEMINI_API_KEY", os.environ.get("GOOGLE_API_KEY"))
+        apiKey = os.environ.get("GOOGLE_API_KEY", os.environ.get("GEMINI_API_KEY"))
         apiKey = kwargs.get("api_key", apiKey)
 
-        default_gemini_model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+        default_gemini_model = os.environ.get("GEMINI_MODEL", "gemini-4-hydrogen")
 
         confGemini = Configuration(
             name="gemini",
@@ -144,7 +101,8 @@ def llm_configuration(spec, **kwargs):
             fmt="values",
             known_params=[
                 "model", "generation_config", "safety_settings", "tools", "tool_config",
-                "stream", "request_options", "system_instruction"
+                "stream", "request_options", "system_instruction", "api_version", "project",
+                "location", "enterprise"
             ],
             response_object_attribute=None,
             response_value_keys=[],
@@ -192,7 +150,7 @@ def llm_configuration(spec, **kwargs):
             fmt="values",
             known_params=[
                 "model", "prompt", "system", "template", "context", "stream",
-                "raw", "format", "options", "keep_alive"
+                "raw", "format", "options", "keep_alive", "think", "logprobs", "top_logprobs"
             ],
             response_object_attribute=None,
             response_value_keys=[],
@@ -206,7 +164,8 @@ def llm_configuration(spec, **kwargs):
         confChatOllama = llm_configuration("Ollama")
         confChatOllama.name = "chatollama"
         confChatOllama.known_params = [
-            "model", "messages", "tools", "stream", "format", "options", "keep_alive"
+            "model", "messages", "tools", "stream", "format", "options", "keep_alive", "think",
+            "logprobs", "top_logprobs"
         ]
         if len(kwargs) > 0:
             confChatOllama = confChatOllama.combine(kwargs)
@@ -228,7 +187,7 @@ def llm_evaluator(spec, **args):
             if spec.name.lower() == "ChatGPT".lower():
                 evaluator_class = EvaluatorChatGPT
             elif spec.name.lower() == "OpenAI".lower():
-                evaluator_class = Evaluator
+                evaluator_class = EvaluatorChatGPT
             elif spec.name.lower() in ["Gemini".lower(), "PaLM".lower()]:
                 evaluator_class = EvaluatorGemini
             elif spec.name.lower() in ["ChatGemini".lower(), "ChatPaLM".lower()]:
@@ -258,7 +217,7 @@ def llm_evaluator(spec, **args):
     if spec is None:
         return evaluator_class(conf=llm_configuration(None, **args_conf), **args_evlr)
     elif isinstance(spec, str):
-        return llm_evaluator(llm_configuration(spec), **args_evlr,
+        return llm_evaluator(llm_configuration(spec, **args_conf), **args_evlr,
                              llm_evaluator_class=args.get('llm_evaluator_class', None))
     elif isinstance(spec, Configuration):
         conf = spec.copy()
